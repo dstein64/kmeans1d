@@ -1,50 +1,53 @@
 from concurrent.futures import ThreadPoolExecutor
+import random
+import subprocess
 import sys
 import sysconfig
 import textwrap
 import unittest
-import warnings
+
+from kmeans1d import cluster
+from kmeans1d.core import _DLL
 
 class TestKmeans1D(unittest.TestCase):
     """kmeans1d tests"""
     def test(self):
-        with warnings.catch_warnings(record=True) as caught_warnings:
-            warnings.simplefilter('always')
+        x = [4.0, 4.1, 4.2, -50, 200.2, 200.4, 200.9, 80, 100, 102]
+        k = 4
+        expected_clusters = [1, 1, 1, 0, 3, 3, 3, 2, 2, 2]
+        expected_centroids = [-50.0, 4.1, 94.0, 200.5]
 
-            # Import here to catch warnings. E.g.:
-            # RuntimeWarning("The global interpreter lock (GIL) has been enabled to load module
-            # 'kmeans1d._core', which has not declared that it can run safely without the GIL...")
-            from kmeans1d import cluster
+        clusters, centroids = cluster(x, k)
+        self.assertEqual(clusters, expected_clusters)
+        self.assertEqual(centroids, expected_centroids)
 
-            x = [4.0, 4.1, 4.2, -50, 200.2, 200.4, 200.9, 80, 100, 102]
-            k = 4
-            expected_clusters = [1, 1, 1, 0, 3, 3, 3, 2, 2, 2]
-            expected_centroids = [-50.0, 4.1, 94.0, 200.5]
+        # Next, use multithreading so that thread-safety is checked under free-threaded Python.
 
-            clusters, centroids = cluster(x, k)
-            self.assertEqual(clusters, expected_clusters)
-            self.assertEqual(centroids, expected_centroids)
+        num_threads = 4
+        iterations_per_thread = 100000
 
-            # Next, use multithreading so that thread-safety is checked under free-threaded Python.
+        def run():
+            for _ in range(iterations_per_thread):
+                clusters, centroids = cluster(x, k)
+                self.assertEqual(clusters, expected_clusters)
+                self.assertEqual(centroids, expected_centroids)
 
-            num_threads = 4
-            iterations_per_thread = 100000
+        with ThreadPoolExecutor(max_workers=num_threads) as executor:
+            futures = [executor.submit(run) for _ in range(num_threads)]
+            [f.result() for f in futures]  # this will raise exceptions in the main thread
 
-            def run():
-                for _ in range(iterations_per_thread):
-                    clusters, centroids = cluster(x, k)
-                    self.assertEqual(clusters, expected_clusters)
-                    self.assertEqual(centroids, expected_centroids)
-
-            with ThreadPoolExecutor(max_workers=num_threads) as executor:
-                futures = [executor.submit(run) for _ in range(num_threads)]
-                [f.result() for f in futures]  # this will raise exceptions in the main thread
-
-            self.assertEqual(len(caught_warnings), 0, f'Warnings were raised: {caught_warnings}')
+    def test_import_warnings(self):
+        # Run in a new process, so kmeans1d hasn't already been imported. -W error turns any
+        # warning into an error. E.g.:
+        # RuntimeWarning("The global interpreter lock (GIL) has been enabled to load module
+        # 'kmeans1d._core', which has not declared that it can run safely without the GIL...")
+        result = subprocess.run(
+            [sys.executable, '-W', 'error', '-c', 'import kmeans1d'],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_abi3t_build(self):
-        from kmeans1d.core import _DLL
-
         # Free-threaded Python 3.15+ should use abi3t. Otherwise, it falls back to a
         # version-specific build.
         if sysconfig.get_config_var('Py_GIL_DISABLED') != 1 or sys.version_info < (3, 15):
