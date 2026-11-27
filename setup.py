@@ -95,7 +95,7 @@ setup(
     long_description_content_type='text/markdown',
     name='kmeans1d',
     options=setup_options,
-    package_data={'kmeans1d': ['version.txt']},
+    package_data={'kmeans1d': ['py.typed', 'version.txt']},
     packages=['kmeans1d'],
     python_requires='>=3.6',
     url='https://github.com/dstein64/kmeans1d',
