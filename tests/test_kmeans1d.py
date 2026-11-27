@@ -43,7 +43,7 @@ class TestKmeans1D(unittest.TestCase):
         # 'kmeans1d._core', which has not declared that it can run safely without the GIL...")
         result = subprocess.run(
             [sys.executable, '-W', 'error', '-c', 'import kmeans1d'],
-            capture_output=True, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
