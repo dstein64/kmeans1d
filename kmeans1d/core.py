@@ -1,12 +1,13 @@
-from collections import namedtuple
 import ctypes
 import os
-from typing import Sequence
+from typing import List, NamedTuple, Sequence
 
 import kmeans1d._core  # type: ignore
 
 
-Clustered = namedtuple('Clustered', 'clusters centroids')
+class Clustered(NamedTuple):
+    clusters: List[int]
+    centroids: List[float]
 
 _DLL = ctypes.cdll.LoadLibrary(kmeans1d._core.__file__)
 
