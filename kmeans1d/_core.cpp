@@ -320,12 +320,15 @@ static PyModuleDef_Slot module_slots[] = {
 };
 
 static struct PyModuleDef _coremodule = {
-    PyModuleDef_HEAD_INIT,
-    "kmeans1d._core",
-    NULL,
-    0,
-    NULL,
-    module_slots,
+    PyModuleDef_HEAD_INIT,  // m_base
+    "kmeans1d._core",       // m_name
+    NULL,                   // m_doc
+    0,                      // m_size
+    NULL,                   // m_methods
+    module_slots,           // m_slots
+    NULL,                   // m_traverse
+    NULL,                   // m_clear
+    NULL,                   // m_free
 };
 
 PyMODINIT_FUNC PyInit__core(void) {
@@ -337,11 +340,15 @@ static PyMethodDef module_methods[] = {
 };
 
 static struct PyModuleDef _coremodule = {
-    PyModuleDef_HEAD_INIT,
-    "kmeans1d._core",
-    NULL,
-    -1,
-    module_methods,
+    PyModuleDef_HEAD_INIT,  // m_base
+    "kmeans1d._core",       // m_name
+    NULL,                   // m_doc
+    -1,                     // m_size
+    module_methods,         // m_methods
+    NULL,                   // m_slots
+    NULL,                   // m_traverse
+    NULL,                   // m_clear
+    NULL,                   // m_free
 };
 
 PyMODINIT_FUNC PyInit__core(void) {
