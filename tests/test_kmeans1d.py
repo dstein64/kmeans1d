@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+import ctypes
 import random
 import subprocess
 import sys
@@ -35,6 +36,18 @@ class TestKmeans1D(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=num_threads) as executor:
             futures = [executor.submit(run) for _ in range(num_threads)]
             [f.result() for f in futures]  # this will raise exceptions in the main thread
+
+    def test_too_large(self):
+        # n fits in a size_t, but k * n doesn't. The object only reports a length, so no
+        # memory is used.
+        n = 2 ** (4 * ctypes.sizeof(ctypes.c_size_t))
+
+        class Huge:
+            def __len__(self):
+                return n
+
+        with self.assertRaises(ValueError):
+            cluster(Huge(), n)
 
     def test_import_warnings(self):
         # Run in a new process, so kmeans1d hasn't already been imported. -W error turns any
