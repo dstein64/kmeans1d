@@ -156,12 +156,18 @@ extern "C" {
 #if defined(_WIN32) || defined(__CYGWIN__)
 __declspec(dllexport)
 #endif
+// k_inout is in/out:
+// - On input, it's the number of clusters to find, and also the length of the centroids array input.
+// - On output, it's the number of clusters found, which is less than k when there are fewer
+//   distinct values.
 void cluster(
         double* array,
         size_t n,
-        size_t k,
+        size_t* k_inout,
         size_t* clusters,
         double* centroids) {
+    size_t k = *k_inout;
+
     // ***************************************************
     // * Sort input array and save info for de-sorting
     // ***************************************************
@@ -240,13 +246,31 @@ void cluster(
     } while (t > 0);
 
     // ***************************************************
+    // * Keep the distinct centroids that have points
+    // ***************************************************
+
+    // With fewer distinct values than k, some clusters can be empty or repeat a centroid. Keep
+    // the distinct centroids that have points, in order, and renumber the clusters to match.
+    vector<char> has_points(k, 0);
+    for (size_t i = 0; i < n; ++i) has_points[sorted_clusters[i]] = 1;
+    vector<size_t> relabel(k);
+    size_t m = 0;
+    for (size_t c = 0; c < k; ++c) {
+        if (!has_points[c]) continue;
+        if (m == 0 || centroids[m - 1] != centroids[c]) centroids[m++] = centroids[c];
+        relabel[c] = m - 1;
+    }
+
+    // ***************************************************
     // * Order cluster assignments to match de-sorted
     // * ordering
     // ***************************************************
 
     for (size_t i = 0; i < n; ++i) {
-        clusters[i] = sorted_clusters[undo_sort_lookup[i]];
+        clusters[i] = relabel[sorted_clusters[undo_sort_lookup[i]]];
     }
+
+    *k_inout = m;
 }
 } // extern "C"
 

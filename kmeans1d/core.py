@@ -37,9 +37,10 @@ def cluster(array: Sequence[float], k: int) -> Clustered:
     c_clusters = (ctypes.c_size_t * n)()
     c_centroids = (ctypes.c_double * k)()
 
-    _DLL.cluster(c_array, c_n, c_k, c_clusters, c_centroids)
+    # c_k is in/out. Afterwards, it's the number of distinct centroids that have points.
+    _DLL.cluster(c_array, c_n, ctypes.byref(c_k), c_clusters, c_centroids)
     clusters = list(c_clusters)
-    centroids = list(c_centroids)
+    centroids = c_centroids[:c_k.value]
 
     output = Clustered(clusters=clusters, centroids=centroids)
 

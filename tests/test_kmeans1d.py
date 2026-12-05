@@ -37,6 +37,15 @@ class TestKmeans1D(unittest.TestCase):
             futures = [executor.submit(run) for _ in range(num_threads)]
             [f.result() for f in futures]  # this will raise exceptions in the main thread
 
+    def test_duplicates(self):
+        # With fewer distinct values than k, only the distinct centroids that have points are returned.
+        self.assertEqual(cluster([5.0] * 4, 2), ([0, 0, 0, 0], [5.0]))
+        self.assertEqual(cluster([2.0, 1.0, 2.0, 1.0], 4), ([1, 0, 1, 0], [1.0, 2.0]))
+        self.assertEqual(cluster([3.0, 3.0, 7.0], 3), ([0, 0, 1], [3.0, 7.0]))
+        self.assertEqual(cluster([0.0] * 10 + [1.0] * 10, 3), ([0] * 10 + [1] * 10, [0.0, 1.0]))
+        # With enough distinct values, all k clusters are returned.
+        self.assertEqual(cluster([3.0, 1.0, 2.0], 3), ([2, 0, 1], [1.0, 2.0, 3.0]))
+
     def test_too_large(self):
         # n fits in a size_t, but k * n doesn't. The object only reports a length, so no
         # memory is used.
