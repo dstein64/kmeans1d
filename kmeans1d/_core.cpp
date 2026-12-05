@@ -218,7 +218,7 @@ void cluster(
     //       to be fully retained, although it currently is).
     //       Details are in section 3 of (Grønlund et al., 2017).
 
-    vector<double> sorted_clusters(n);
+    vector<size_t> sorted_clusters(n);
 
     size_t t = n;
     size_t k_ = k - 1;
