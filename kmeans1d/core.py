@@ -28,7 +28,9 @@ def cluster(array: Sequence[float], k: int) -> Clustered:
     if n == 0:
         raise ValueError(f'Invalid len(array): {n}')
     k = min(k, n)
-    # The C++ code allocates k * n entries, so k * n must fit in a size_t.
+    # The C++ code allocates k * n entries, so k * n must fit in a size_t. A size_t has
+    # 8 * sizeof(c_size_t) bits (8 bits per byte), so its largest value is 2 ** bits - 1
+    # (SIZE_MAX in C++).
     max_size = 2 ** (8 * ctypes.sizeof(ctypes.c_size_t)) - 1
     if k * n > max_size:
         raise ValueError(f'k * len(array) is too large: {k * n}')
