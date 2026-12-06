@@ -93,18 +93,21 @@ class TestKmeans1D(unittest.TestCase):
                 assert centroids == [-50.0, 4.1, 94.0, 200.5], centroids
         ''')
 
-        def run():
-            interpreter = interpreters.create()
-            try:
-                interpreter.exec(code)
-            finally:
-                interpreter.close()
-
-        # Use multiple interpreters in parallel, since per-interpreter GILs don't share a lock.
         num_interpreters = 4
-        with ThreadPoolExecutor(max_workers=num_interpreters) as executor:
-            futures = [executor.submit(run) for _ in range(num_interpreters)]
-            [f.result() for f in futures]  # this will raise exceptions in the main thread
+        interpreter_list = [interpreters.create() for _ in range(num_interpreters)]
+        try:
+            # Import ctypes one at a time first. Importing it in one interpreter while others use
+            # ctypes sometimes fails due to a bug in CPython:
+            #   https://github.com/python/cpython/issues/163231
+            for interpreter in interpreter_list:
+                interpreter.exec('import ctypes')
+            # Use multiple interpreters in parallel, since per-interpreter GILs don't share a lock.
+            with ThreadPoolExecutor(max_workers=num_interpreters) as executor:
+                futures = [executor.submit(interpreter.exec, code) for interpreter in interpreter_list]
+                [f.result() for f in futures]  # this will raise exceptions in the main thread
+        finally:
+            for interpreter in interpreter_list:
+                interpreter.close()
 
 if __name__ == '__main__':
     unittest.main()
