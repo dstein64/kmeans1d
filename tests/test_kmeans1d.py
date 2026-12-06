@@ -46,6 +46,15 @@ class TestKmeans1D(unittest.TestCase):
         # With enough distinct values, all k clusters are returned.
         self.assertEqual(cluster([3.0, 1.0, 2.0], 3), ([2, 0, 1], [1.0, 2.0, 3.0]))
 
+    def test_large_offset(self):
+        # 64 groups of 8 points, 0.1 wide and spaced 1 apart, offset by 1e9. Without
+        # centering, the offset loses enough precision that the groups aren't properly found.
+        rng = random.Random(1)
+        expected = [g for g in range(64) for _ in range(8)]
+        x = [1e9 + g + rng.uniform(0, 0.1) for g in expected]
+        clusters, _ = cluster(x, 64)
+        self.assertEqual(clusters, expected)
+
     def test_too_large(self):
         # n fits in a size_t, but k * n doesn't. The object only reports a length, so no
         # memory is used.

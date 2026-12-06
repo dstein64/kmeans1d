@@ -199,7 +199,22 @@ void cluster(
 
     // Algorithm as presented in section 2.2 of (Gronlund et al., 2017).
 
-    CostCalculator cost_calculator(sorted_array, n);
+    // Center the data, so the prefix sums stay small. Centroids still use sorted_array.
+    // A running mean avoids overflow for values near the largest double (rare, but correct and
+    // costs relatively little).
+    // WARN: Centering only removes a shared offset. Data with small clusters far apart (e.g., some
+    //       values around -1e9 and others around +1e9) still loses precision, because the prefix
+    //       sums stay large.
+    double mean = 0.0;
+    for (size_t i = 0; i < n; ++i) {
+        mean += (sorted_array[i] - mean) / (i + 1);
+    }
+    vector<double> centered(n);
+    for (size_t i = 0; i < n; ++i) {
+        centered[i] = sorted_array[i] - mean;
+    }
+
+    CostCalculator cost_calculator(centered, n);
     Matrix<double> D(k, n);
     Matrix<size_t> T(k, n);
 
