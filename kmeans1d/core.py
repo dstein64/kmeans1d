@@ -22,9 +22,11 @@ def cluster(array: Sequence[float], k: int) -> Clustered:
     :param k: Number of clusters (int)
     :return: A tuple with (clusters, centroids)
     """
-    assert k > 0, f'Invalid k: {k}'
+    if k <= 0:
+        raise ValueError(f'Invalid k: {k}')
     n = len(array)
-    assert n > 0, f'Invalid len(array): {n}'
+    if n == 0:
+        raise ValueError(f'Invalid len(array): {n}')
     k = min(k, n)
     # The C++ code allocates k * n entries, so k * n must fit in a size_t.
     max_size = 2 ** (8 * ctypes.sizeof(ctypes.c_size_t)) - 1
