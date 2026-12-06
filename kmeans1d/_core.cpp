@@ -66,7 +66,7 @@ void _smawk(
         T min = lookup(row, argmin);
         for (size_t c = start + 1; c <= stop; ++c) {
             T value = lookup(row, _cols[c]);
-            if (c == start || value < min) {
+            if (value < min) {
                 argmin = _cols[c];
                 min = value;
             }
