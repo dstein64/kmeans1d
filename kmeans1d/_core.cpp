@@ -168,6 +168,14 @@ void cluster(
         double* centroids) {
     size_t k = *k_inout;
 
+    // Python checks these first. Checking here stops a bad direct call from corrupting memory.
+    // D and T need k * n entries, so we need k * n <= SIZE_MAX. Computing k * n could overflow,
+    // so check the equivalent k <= SIZE_MAX / n instead. Integer division rounds down by less
+    // than 1, and there's no whole number in that gap, so the check still accepts exactly the
+    // values of k that fit.
+    if (k > n) k = n;
+    if (n == 0 || k == 0 || k > SIZE_MAX / n) { *k_inout = 0; return; }
+
     // ***************************************************
     // * Sort input array and save info for de-sorting
     // ***************************************************
