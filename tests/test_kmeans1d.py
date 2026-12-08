@@ -105,11 +105,22 @@ class TestKmeans1D(unittest.TestCase):
         num_interpreters = 4
         interpreter_list = [interpreters.create() for _ in range(num_interpreters)]
         try:
-            # Import ctypes one at a time first. Importing it in one interpreter while others use
-            # ctypes sometimes fails due to a bug in CPython:
+            # On versions without the fix, import ctypes one at a time first. Importing it in one
+            # interpreter while others use ctypes sometimes fails due to a bug in CPython:
             #   https://github.com/python/cpython/issues/163231
-            for interpreter in interpreter_list:
-                interpreter.exec('import ctypes')
+            # Fixed in 3.16, 3.15.3, and 3.14.11:
+            #   https://github.com/python/cpython/pull/163251
+            #   https://github.com/python/cpython/pull/163277
+            #   https://github.com/python/cpython/pull/163278
+            v = sys.version_info[:3]
+            fixed = (
+                v >= (3, 16)
+                or (v[:2] == (3, 15) and v >= (3, 15, 3))
+                or (v[:2] == (3, 14) and v >= (3, 14, 11))
+            )
+            if not fixed:
+                for interpreter in interpreter_list:
+                    interpreter.exec('import ctypes')
             # Use multiple interpreters in parallel, since per-interpreter GILs don't share a lock.
             with ThreadPoolExecutor(max_workers=num_interpreters) as executor:
                 futures = [executor.submit(interpreter.exec, code) for interpreter in interpreter_list]
