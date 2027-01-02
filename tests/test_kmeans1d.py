@@ -46,6 +46,61 @@ class TestKmeans1D(unittest.TestCase):
         # With enough distinct values, all k clusters are returned.
         self.assertEqual(cluster([3.0, 1.0, 2.0], 3), ([2, 0, 1], [1.0, 2.0, 3.0]))
 
+    @staticmethod
+    def _reference_sse(values, k):
+        xs = sorted(values)
+        n = len(xs)
+        k = min(k, n)
+        ps = [0.0]
+        ps2 = [0.0]
+        for v in xs:
+            ps.append(ps[-1] + v)
+            ps2.append(ps2[-1] + v * v)
+
+        def seg_cost(a, b):
+            cnt = b - a + 1
+            s = ps[b + 1] - ps[a]
+            return (ps2[b + 1] - ps2[a]) - (s * s) / cnt
+
+        dp = [seg_cost(0, i) for i in range(n)]
+        for _ in range(1, k):
+            ndp = [0.0] * n
+            for i in range(n):
+                best = dp[i]
+                for j in range(1, i + 1):
+                    cand = dp[j - 1] + seg_cost(j, i)
+                    if cand < best:
+                        best = cand
+                ndp[i] = best
+            dp = ndp
+        return dp[-1]
+
+    def test_edge_k_and_exact_dp(self):
+        # Single cluster (k == 1), single point (n == 1), and two clusters (k == 2)
+        self.assertEqual(cluster([42.5], 1), ([0], [42.5]))
+        self.assertEqual(cluster([42.5], 5), ([0], [42.5]))
+        self.assertEqual(cluster([10.0, 2.0, 6.0], 1), ([0, 0, 0], [6.0]))
+        self.assertEqual(cluster([9.0, 1.0], 2), ([1, 0], [1.0, 9.0]))
+        self.assertEqual(cluster([10.0, 1.0, 11.0, 0.0], 2), ([1, 0, 1, 0], [0.5, 10.5]))
+
+        # Compare against a simple O(k * n^2) reference DP across odd/even/power-of-2 sizes
+        # and varied k to exercise SMAWK recursion, reduction caching, interpolation, and desort.
+        rng = random.Random(2027)
+        for n in [3, 7, 8, 9, 15, 16, 17, 32, 33]:
+            xs = [round(rng.gauss(0.0, 20.0), 4) for _ in range(n)]
+            for k in sorted(set([1, 2, 3, min(5, n), min(9, n), n])):
+                clusters, centroids = cluster(xs, k)
+                self.assertEqual(len(clusters), n)
+                self.assertLessEqual(len(centroids), k)
+                self.assertEqual(centroids, sorted(centroids))
+                sse = 0.0
+                for c, mean in enumerate(centroids):
+                    members = [v for v, cid in zip(xs, clusters) if cid == c]
+                    self.assertTrue(members)
+                    self.assertAlmostEqual(mean, sum(members) / len(members), places=11)
+                    sse += sum((v - mean) ** 2 for v in members)
+                self.assertAlmostEqual(sse, self._reference_sse(xs, k), places=9)
+
     def test_large_offset(self):
         # 64 groups of 8 points, 0.1 wide and spaced 1 apart, offset by 1e9. Without
         # centering, the offset loses enough precision that the groups aren't properly found.
